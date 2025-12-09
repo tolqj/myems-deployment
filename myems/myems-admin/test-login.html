@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>MyEMS Simple Login Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 50px; max-width: 500px; margin: 0 auto; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input { width: 100%; padding: 8px; box-sizing: border-box; }
+        button { padding: 10px 20px; background: #5cb85c; color: white; border: none; cursor: pointer; font-size: 16px; width: 100%; }
+        button:hover { background: #4cae4c; }
+        .result { margin-top: 20px; padding: 15px; background: #f5f5f5; border-radius: 4px; }
+        .success { background: #dff0d8; color: #3c763d; }
+        .error { background: #f2dede; color: #a94442; }
+    </style>
+</head>
+<body>
+    <h1>MyEMS 简易登录测试</h1>
+    <p>此页面用于测试登录功能,无需验证码</p>
+    
+    <div class="form-group">
+        <label>用户名:</label>
+        <input type="text" id="username" value="administrator">
+    </div>
+    
+    <div class="form-group">
+        <label>密码:</label>
+        <input type="password" id="password" value="!MyEMS1">
+    </div>
+    
+    <button onclick="testLogin()">登录测试</button>
+    
+    <div id="result" class="result" style="display:none;"></div>
+    
+    <script>
+        async function testLogin() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const resultDiv = document.getElementById('result');
+            
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result';
+            resultDiv.innerHTML = '正在登录...';
+            
+            try {
+                const response = await fetch('http://127.0.0.1:8000/users/login', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        data: {
+                            name: username,
+                            password: password
+                        }
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.status === 200) {
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `
+                        <h3>✓ 登录成功!</h3>
+                        <p><strong>用户ID:</strong> ${data.id}</p>
+                        <p><strong>用户名:</strong> ${data.name}</p>
+                        <p><strong>显示名:</strong> ${data.display_name}</p>
+                        <p><strong>邮箱:</strong> ${data.email}</p>
+                        <p><strong>是否管理员:</strong> ${data.is_admin ? '是' : '否'}</p>
+                        <p><strong>Token:</strong> ${data.token.substring(0, 50)}...</p>
+                        <hr>
+                        <p style="margin-top:15px;">
+                            <a href="/" style="color:#3c763d; text-decoration:none; font-weight:bold;">
+                                → 返回正式登录页面
+                            </a>
+                        </p>
+                    `;
+                    
+                    // 保存登录信息到localStorage
+                    localStorage.setItem('myems_admin_ui_current_user', JSON.stringify(data));
+                    
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `
+                        <h3>✗ 登录失败</h3>
+                        <p><strong>状态码:</strong> ${response.status}</p>
+                        <p><strong>错误信息:</strong> ${JSON.stringify(data, null, 2)}</p>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `
+                    <h3>✗ 请求失败</h3>
+                    <p><strong>错误:</strong> ${error.message}</p>
+                    <p>请确保API服务正在运行</p>
+                `;
+            }
+        }
+        
+        // 支持回车键登录
+        document.getElementById('password').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                testLogin();
+            }
+        });
+    </script>
+</body>
+</html>

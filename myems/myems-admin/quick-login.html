@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>MyEMS Quick Login</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            padding: 50px; 
+            max-width: 600px; 
+            margin: 0 auto;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 { color: #333; margin-top: 0; }
+        .status {
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .info { background: #d9edf7; color: #31708f; }
+        .success { background: #dff0d8; color: #3c763d; }
+        .error { background: #f2dede; color: #a94442; }
+        .warning { background: #fcf8e3; color: #8a6d3b; }
+        button {
+            padding: 12px 24px;
+            background: #5cb85c;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            margin: 10px 0;
+        }
+        button:hover { background: #4cae4c; }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .details {
+            background: #f9f9f9;
+            padding: 15px;
+            border-left: 4px solid #5cb85c;
+            margin: 15px 0;
+            font-family: monospace;
+            font-size: 13px;
+        }
+        a { color: #5cb85c; text-decoration: none; font-weight: bold; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 MyEMS Quick Login</h1>
+        
+        <div class="status info">
+            <div id="status">准备登录...</div>
+        </div>
+        
+        <button id="loginBtn" onclick="quickLogin()">一键登录 MyEMS</button>
+        
+        <div id="details" style="display:none;"></div>
+        
+        <hr style="margin: 30px 0;">
+        
+        <h3>说明</h3>
+        <p><strong>默认账号:</strong> administrator</p>
+        <p><strong>默认密码:</strong> !MyEMS1</p>
+        <p><strong>API地址:</strong> http://127.0.0.1:8000</p>
+    </div>
+    
+    <script>
+        async function quickLogin() {
+            const statusDiv = document.getElementById('status');
+            const detailsDiv = document.getElementById('details');
+            const loginBtn = document.getElementById('loginBtn');
+            
+            loginBtn.disabled = true;
+            statusDiv.parentElement.className = 'status info';
+            statusDiv.innerHTML = '正在连接API服务器...';
+            detailsDiv.style.display = 'none';
+            
+            try {
+                // 直接连接API
+                const apiUrl = 'http://127.0.0.1:8000/users/login';
+                
+                statusDiv.innerHTML = '正在验证用户...';
+                
+                const response = await fetch(apiUrl, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        data: {
+                            name: 'administrator',
+                            password: '!MyEMS1'
+                        }
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.status === 200) {
+                    statusDiv.parentElement.className = 'status success';
+                    statusDiv.innerHTML = '✅ 登录成功!正在跳转...';
+                    
+                    // 保存登录信息
+                    localStorage.setItem('myems_admin_ui_current_user', JSON.stringify(data));
+                    
+                    detailsDiv.style.display = 'block';
+                    detailsDiv.className = 'details';
+                    detailsDiv.innerHTML = `
+                        <strong>登录信息:</strong><br>
+                        用户ID: ${data.id}<br>
+                        用户名: ${data.name}<br>
+                        显示名: ${data.display_name}<br>
+                        管理员: ${data.is_admin ? '是' : '否'}<br>
+                        Token: ${data.token.substring(0, 40)}...
+                    `;
+                    
+                    // 1秒后跳转
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 1000);
+                    
+                } else {
+                    statusDiv.parentElement.className = 'status error';
+                    statusDiv.innerHTML = '❌ 登录失败';
+                    
+                    detailsDiv.style.display = 'block';
+                    detailsDiv.className = 'details';
+                    detailsDiv.innerHTML = `
+                        <strong>错误详情:</strong><br>
+                        状态码: ${response.status}<br>
+                        错误信息: ${JSON.stringify(data, null, 2)}
+                    `;
+                    
+                    loginBtn.disabled = false;
+                }
+            } catch (error) {
+                statusDiv.parentElement.className = 'status error';
+                statusDiv.innerHTML = '❌ 连接失败';
+                
+                detailsDiv.style.display = 'block';
+                detailsDiv.className = 'details';
+                detailsDiv.innerHTML = `
+                    <strong>错误:</strong> ${error.message}<br><br>
+                    <strong>可能原因:</strong><br>
+                    1. API服务未启动 (检查 http://127.0.0.1:8000)<br>
+                    2. CORS跨域限制<br>
+                    3. 网络连接问题
+                `;
+                
+                loginBtn.disabled = false;
+            }
+        }
+        
+        // 页面加载完成后显示提示
+        window.onload = function() {
+            document.getElementById('status').innerHTML = '点击下方按钮开始登录';
+        };
+    </script>
+</body>
+</html>
